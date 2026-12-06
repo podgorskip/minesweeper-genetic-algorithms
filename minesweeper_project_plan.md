@@ -19,13 +19,16 @@ generate boards of a chosen **difficulty**.
 2. **Method A - direct encoding.** A genetic algorithm (GA) where one individual
    *is* a board (the list of mine positions). Mutation moves a mine; crossover mixes
    two boards.
-3. **Method B - neural-network generator.** A small neural network (evolved with
-   neuroevolution, e.g. NEAT or a simple evolved MLP) that *produces* a board:
-   for each cell it outputs "how likely is a mine here", and we place the mines
-   on the top-scoring cells. Here an individual is a *network*, not a board.
-4. **Baseline - random boards.** Boards with random mines, to show that evolution
-   actually helps.
-5. **Compare A vs B vs random** with the same budget and a statistical test.
+3. **Method B - neural-network generator (NEAT).** A neural network evolved with
+   **NEAT** (`neat-python`) that *produces* a board: for each cell it outputs
+   "how likely is a mine here", and we place the mines on the top-scoring cells.
+   Here an individual is a *network*, not a board.
+4. **Baseline - uniform sampling.** Boards sampled uniformly at random
+   (`Board.random`), run with the **same evaluation budget and paired seeds**
+   as evolution to test whether NEAT and Direct GA actually beat uniform
+   sampling.
+5. **Compare Direct GA vs NEAT vs uniform sampling** with the same budget and
+   paired statistical tests.
 6. **Bonus:** evolve boards for a *target difficulty* (easy / medium / hard
    solvable boards), and make a small visual demo. Further optional
    extensions: **#BON1** novelty search, **#BON2** multiobjective (NSGA-II),
@@ -81,29 +84,36 @@ how many steps need the harder rules (subset / constraint check).
   count is wrong.
 - Selection: tournament selection, a bit of elitism.
 
-### 4.5 Method B - neural-network generator
-- Individual = small neural network (a few dozen weights).
-- Input: cell position (x, y), distance to centre/start cell (and maybe a random
-  noise value so the same network can make *different* boards).
-- Output: a "mine score" for each cell. The 10 cells with the highest scores
-  become mines.
+### 4.5 Method B - NEAT neural-network generator
+- Individual = a **NEAT** genome (`neat-python`) evolving both network topology
+  and weights.
+- Input: cell position `(x, y)`, distance to centre/start cell, and a per-board
+  random noise/seed feature so the same network can generate *different* boards.
+- Output: a "mine score" for each cell (excluding the safe start cell). The 10
+  cells with the highest scores become mines.
 - Fitness = average solvability of several boards made by that network
   (so it learns to produce *good boards in general*, not just one lucky board).
 
-### 4.6 Fair comparison
-- **Same budget:** the same number of fitness evaluations (solver runs) for
-  every method.
+### 4.6 Fair comparison (Uniform sampling vs NEAT vs Direct GA)
+- **Same budget:** the exact same number of fitness evaluations (`solve()` calls)
+  for Direct GA, NEAT, and the **uniform sampling** baseline (which samples
+  boards uniformly at random within the same evaluation budget).
 - **Same seeds:** run number *i* of each method uses the same random seed
   and the same board size.
 - **Many runs:** at least **30 independent runs** per method.
 
 ### 4.7 Statistical analysis
-- Measure: **solvable-rate** = share of *newly generated* test boards (e.g. 200
-  per run) that the solver solves without guessing.
+- Measure:
+  - **Solvable-rate** = share of *newly generated* test boards (e.g. 200 per run)
+    that the solver solves without guessing (comparing NEAT's generated boards
+    against uniform sampling).
+  - **Search efficiency** = best fitness / solvable board found within the fixed
+    evaluation budget (uniform sampling vs Direct GA vs NEAT).
 - Because runs are paired by seed, we use a **paired test**:
   - **paired sign test** (the one recommended in the class description), and
   - **Wilcoxon signed-rank test** as a second check.
-- Comparisons: A vs B, A vs random, B vs random.
+- Comparisons: NEAT vs uniform sampling, Direct GA vs uniform sampling, and
+  Direct GA vs NEAT.
 - Also report: time to generate a board, learning curves (best fitness per
   generation), and the effect of board size.
 - As the class says: showing a *significant* effect is not the point - a clean,
@@ -138,8 +148,7 @@ playing it step by step.
 ## 5. Tools
 
 - **Python** with `numpy`, `scipy` (statistical tests), `matplotlib` (plots).
-- Evolution: our own simple GA, or `DEAP`; for the network - `neat-python`
-  or a small hand-written MLP evolved with a GA/ES.
+- Evolution: our own simple GA (Method A) and `neat-python` (Method B).
 - Optional: `pygame` for the demo.
 
 ---
@@ -148,9 +157,10 @@ playing it step by step.
 
 - **Solver too slow** -> use only the basic + subset rules first, start with a
   small board (9x9).
-- **Neural generator learns nothing** -> start with simple inputs, more
-  generations, or a simpler network; it is fine to report that it is *worse*
-  than direct encoding - that is a result too.
+- **NEAT generator learns nothing** -> start with simple inputs and more
+  generations; if NEAT still struggles, fall back to a fixed-topology classical
+  MLP evolved with GA/ES, and report the comparison honestly (even a negative
+  result vs uniform sampling is a valid finding).
 - **Too few runs** -> keep boards small so 30 runs are cheap.
 
 ---
@@ -159,9 +169,9 @@ playing it step by step.
 
 - [ ] Solver correctly identifies solvable vs. unsolvable boards (tested on known boards)
 - [ ] Fitness function is clearly defined and explained
-- [ ] Both methods + random baseline use the same budget and seeds
+- [ ] Direct GA, NEAT, and uniform sampling baseline use the same budget and seeds
 - [ ] At least 30 runs per method
-- [ ] Paired sign test (and Wilcoxon) with p-values reported
+- [ ] Paired sign test (and Wilcoxon) with p-values reported (including NEAT vs uniform sampling)
 - [ ] Plots: learning curves, solvable-rate per method
 - [ ] Visual demo of a generated board
 - [ ] Short description + results sent after the last meeting
