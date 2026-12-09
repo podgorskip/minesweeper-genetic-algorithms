@@ -1,0 +1,43 @@
+Setting: 9x9_10mines, budget 600, 30 paired seeds, 200 test boards
+
+Means over seeds:
+  best fitness within budget: uniform sampling 1.000, direct GA 1.000, NEAT 1.000
+  evaluations to first solvable board: uniform sampling 3.833, direct GA 3.400, NEAT 2.567
+  solvable rate on new test boards: uniform sampling 0.278, NEAT 0.702
+  search time: uniform sampling 0.2s, direct GA 0.3s, NEAT 1.0s
+  generation time per test board (uniform sampling): 0.08 ms
+  generation time per test board (NEAT): 1.25 ms
+
+Paired tests (a vs b; two-sided p-values):
+  best fitness within budget (higher is better)
+    NEAT vs uniform sampling: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+    direct GA vs uniform sampling: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+    direct GA vs NEAT: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+  evaluations to first solvable board (lower is better)
+    NEAT vs uniform sampling: a>b 9, a<b 13, ties 8, mean diff -1.267, sign p=0.5235, wilcoxon p=0.2257
+    direct GA vs uniform sampling: a>b 13, a<b 12, ties 5, mean diff -0.433, sign p=1, wilcoxon p=0.7157
+    direct GA vs NEAT: a>b 15, a<b 10, ties 5, mean diff +0.833, sign p=0.4244, wilcoxon p=0.3414
+  solvable rate on new test boards (higher is better)
+    NEAT vs uniform sampling: a>b 29, a<b 1, ties 0, mean diff +0.424, sign p=5.774e-08, wilcoxon p=1.92e-06
+
+Setting: 16x16_40mines, budget 1500, 30 paired seeds, 200 test boards
+
+Means over seeds:
+  best fitness within budget: uniform sampling 1.000, direct GA 1.000, NEAT 1.000
+  evaluations to first solvable board: uniform sampling 6.467, direct GA 7.400, NEAT 6.700
+  solvable rate on new test boards: uniform sampling 0.149, NEAT 0.615
+  search time: uniform sampling 2.0s, direct GA 5.9s, NEAT 28.5s
+  generation time per test board (uniform sampling): 0.29 ms
+  generation time per test board (NEAT): 16.79 ms
+
+Paired tests (a vs b; two-sided p-values):
+  best fitness within budget (higher is better)
+    NEAT vs uniform sampling: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+    direct GA vs uniform sampling: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+    direct GA vs NEAT: a>b 0, a<b 0, ties 30, mean diff +0.000, sign p=1, wilcoxon p=nan
+  evaluations to first solvable board (lower is better)
+    NEAT vs uniform sampling: a>b 12, a<b 14, ties 4, mean diff +0.233, sign p=0.845, wilcoxon p=0.7027
+    direct GA vs uniform sampling: a>b 17, a<b 10, ties 3, mean diff +0.933, sign p=0.2478, wilcoxon p=0.4929
+    direct GA vs NEAT: a>b 15, a<b 14, ties 1, mean diff +0.700, sign p=1, wilcoxon p=0.7701
+  solvable rate on new test boards (higher is better)
+    NEAT vs uniform sampling: a>b 28, a<b 2, ties 0, mean diff +0.466, sign p=8.68e-07, wilcoxon p=2.352e-06
