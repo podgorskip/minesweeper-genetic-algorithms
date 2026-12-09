@@ -19,7 +19,7 @@ New to Minesweeper? Start with the illustrated introduction in `docs/README.md`.
   * [x] random-board baseline: `uv run examples/minesweeper/random_baseline.py`
   * [x] Method A - direct encoding GA
   * [x] Method B - neural-network generator
-  * [ ] experiments and statistics
+  * [x] experiments and statistics: `uv run examples/minesweeper/run_experiments.py`
 
 ## Usage
 

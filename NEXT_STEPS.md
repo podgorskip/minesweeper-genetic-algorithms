@@ -7,9 +7,10 @@
   - Uniform sampling baseline: `src/minesweeper/ea/uniform_sampling.py`
   - Method A, direct-encoding GA: `src/minesweeper/ea/direct_ga.py` (`direct_ga(...)` returns a `GAResult` with the best-so-far `curve` and per-generation best/mean; operators `mutate`, `crossover`, `tournament`)
   - Method B, incremental NEAT generator: `src/minesweeper/ea/neat_generator.py` + `neat_config.txt` (`neat_generator(...)` returns a `NeatResult`; `generate_boards(genome, config, ...)` streams test boards; genome fitness = mean solver fitness × `diversity` of its boards, which stops it collapsing to one fixed easy board). Checks: `verification/check_neat.py`
+  - Experiment runner: `examples/minesweeper/run_experiments.py` (+ helpers `src/minesweeper/experiments.py`: `run_seed`, `paired_test`). Writes CSVs, `summary.txt` and plots to a new `results/<YYYY-MM-DD_HH-MM-SS>/` folder per run. Defaults: 9x9/10 mines budget 600 and 16x16/40 mines budget 1500, 30 paired seeds, 200 test boards. `--quick` for a smoke test.
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Illustrated docs: `docs/README.md` and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 29 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 34 passed; `uv run mypy` and `uv run ruff check .` pass)
   - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
@@ -50,7 +51,7 @@
   - **Fitness:** average `solve(board).fitness` over `k` generated boards per genome, respecting the exact same total `solve()` evaluation budget.
   - Expose a way to sample `N` newly generated test boards from the best evolved network.
 
-### 5. Implement Experiment Runner & Statistical Analysis
+### 5. [DONE] Implement Experiment Runner & Statistical Analysis
 - Create `examples/minesweeper/run_experiments.py` (and shared helpers if needed):
   - Run **>= 30 independent paired seeds** on `9x9` with `10` mines (and optionally `16x16` with `40` mines) with the **exact same `solve()` budget** for:
     1. Uniform sampling
