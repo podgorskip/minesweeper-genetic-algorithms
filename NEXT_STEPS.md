@@ -67,8 +67,8 @@
     - Report p-values for: NEAT vs Uniform Sampling, Direct GA vs Uniform Sampling, Direct GA vs NEAT.
   - Save summary plots with `matplotlib` (learning curves, solvable-rate comparison).
 
-### 6. Implement Visual Demo
-- Create `examples/minesweeper/demo.py` using `matplotlib` (or `pygame`) to visualize a generated board and the logic solver stepping through it.
+### 6. [DONE] Implement Visual Demo
+- Implemented in `examples/minesweeper/demo.py`: evolves a board with the direct GA, then steps the logic solver through it one deduction step per frame (click/key to advance; `--save demo.gif` writes an animation, `--no-show` is a headless smoke test).
 
 ### 7. Tests, Checks & Documentation
 - Add unit tests in `tests/minesweeper/` covering:
