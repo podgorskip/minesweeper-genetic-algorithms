@@ -4,9 +4,10 @@
 - **Completed:**
   - Board & game rules: `src/minesweeper/model/board.py`, `src/minesweeper/model/game.py`, `src/minesweeper/model/basic_types.py`
   - Logic solver (`basic_rule` + `subset_rule` + `constraint_rule`, a CSP enumeration over the frontier): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
+  - Uniform sampling baseline: `src/minesweeper/ea/uniform_sampling.py`
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Illustrated docs: `docs/README.md` and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 13 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 17 passed; `uv run mypy` and `uv run ruff check .` pass)
   - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
@@ -24,13 +25,12 @@
 
 ## Tasks to Complete
 
-### 1. Add Dependencies
-- Run `uv add neat-python` and verify it installs and imports cleanly on Python 3.14.
+### 1. [DONE] Add Dependencies
+- `neat-python` is in `pyproject.toml`; verified it installs and imports cleanly on Python 3.14.
 - *(Fallback if `neat-python` has Python 3.14 compatibility issues or stalls in evolution: implement Method B as a fixed-topology classical MLP evolved with GA/ES using `numpy`, which is already installed.)*
 
-### 2. Implement Uniform Sampling Baseline (Budget-Matched)
-- Create a module (e.g. `src/minesweeper/ea/uniform_sampling.py`) that samples boards uniformly via `Board.random(...)` using a fixed `solve()` evaluation budget and a given `random.Random(seed)`.
-- Track best fitness found within the budget and return both the best board/fitness curve and a callable/generator for test-set evaluation (`Board.random`).
+### 2. [DONE] Implement Uniform Sampling Baseline (Budget-Matched)
+- Implemented in `src/minesweeper/ea/uniform_sampling.py`: `uniform_sampling(rows, cols, n_mines, budget, rng)` spends exactly `budget` `solve()` calls and returns a `SamplingResult` (`best_board`, `best_fitness`, per-evaluation best-so-far `curve`); `random_boards(...)` is the endless test-set generator. Tests in `tests/minesweeper/test_uniform_sampling.py`.
 
 ### 3. Implement Method A — Direct Encoding GA
 - Create `src/minesweeper/ea/direct_ga.py`:
