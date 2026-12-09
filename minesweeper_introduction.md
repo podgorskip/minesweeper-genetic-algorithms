@@ -1,4 +1,4 @@
-# Project plan: Evolving Solvable Minesweeper Boards (Topic #15)
+# Evolving Solvable Minesweeper Boards
 
 ## 1. The idea in one paragraph
 
@@ -176,16 +176,3 @@ playing it step by step.
   MLP evolved with GA/ES, and report the comparison honestly (even a negative
   result vs uniform sampling is a valid finding).
 - **Too few runs** -> keep boards small so 30 runs are cheap.
-
----
-
-## 7. What will be verified at the end (our checklist)
-
-- [ ] Solver (basic, subset, constraint check) correctly identifies solvable vs. unsolvable boards (tested on known boards)
-- [ ] Fitness function is clearly defined and explained
-- [ ] Direct GA, NEAT, and uniform sampling baseline use the same budget and seeds
-- [ ] At least 30 runs per method
-- [ ] Paired sign test (and Wilcoxon) with p-values reported (including NEAT vs uniform sampling)
-- [ ] Plots: learning curves, solvable-rate per method
-- [ ] Visual demo of a generated board
-- [ ] Short description + results sent after the last meeting
