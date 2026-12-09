@@ -1,59 +1,90 @@
-# Minesweeper in 5 minutes
+# Implementation notes
 
-A short visual introduction for readers who do not know Minesweeper. All pictures are generated from the project's own code by `uv run examples/minesweeper/generate_docs_images.py`.
+How the code is put together. For an introduction to Minesweeper and the solver's rules, read `MINESWEEPER_INTRO.md` in this folder first.
 
-## 1. The game
+## The idea
 
-![rules](01_rules.png)
+A board is **solvable** if the logic solver can open every safe cell without guessing. The solver is the **fitness function**: `solve(board).fitness` is the fraction of safe cells it opened (1.0 means solvable). Every method below searches for boards with high fitness, and every call to `solve()` counts against a shared **evaluation budget**, so the methods are compared fairly.
 
-A board is a grid. Some hidden cells contain **mines**, the rest are **safe**. You click a hidden cell:
+```
+ generator (random / GA / NEAT)  ->  Board  ->  solve()  ->  fitness
+```
 
-- a mine ends the game,
-- a safe cell shows a **number** - how many of its (up to 8) neighbours are mines,
-- a cell showing no number has 0 mine neighbours, so all its neighbours open automatically (a "flood fill"),
-- you win when every safe cell is open.
+## Modules
 
-In this project we use a **9x9 board with 10 mines**, and the first click is always safe.
-
-## 2. Solving by logic, without guessing
-
-![solver solves](02_solver_solves.png)
-
-A player can often work out where the mines are using only the numbers. Our **logic solver** does exactly this and never guesses. It uses two rules:
-
-1. **Basic rule.** If a number equals the count of its hidden neighbours, they are all mines (red triangles). If a number already has all its mines marked, its remaining hidden neighbours are all safe.
-2. **Subset rule.** If the hidden neighbours of one number are a subset of another number's, compare the two: the extra cells hold exactly the difference of the numbers. In the picture, the "subset rule" step opens cells that the basic rule alone could not.
-
-The solver repeats the rules until the board is finished or no rule applies.
-
-## 3. When logic is not enough
-
-![solver stuck](03_solver_stuck.png)
-
-Some boards cannot be finished by logic: the solver stops with safe cells still hidden, because every remaining move is a **guess**.
-
-![forced guess](04_forced_guess.png)
-
-The smallest example is a **50/50**: two different boards look exactly the same to the player (the visible numbers match), and one of the two yellow cells is a mine. No reasoning can tell which. Players find these frustrating and unfair.
-
-## 4. The project's goal
-
-Use **evolutionary algorithms** to generate boards that the logic solver can finish completely, so no guessing is ever needed. The score of a board (its *fitness*) is the fraction of safe cells the solver opens without guessing; 1.0 means the board is fully solvable.
-
-## 5. How good are random boards?
-
-![random baseline](05_random_baseline.png)
-
-This is the baseline evolution has to beat. Out of 1000 random 9x9 boards, only about 24% are fully solvable (right bar). Most of the rest are at fitness ~0: the first click shows a number instead of a zero, so nothing opens and the solver cannot even start. That is a property of the current rules (only the start cell is guaranteed mine-free), and it makes the baseline look worse than it would under the classic rule that the start cell and all its neighbours are mine-free.
-
-## Glossary
-
-| Term | Meaning |
+| Path | Role |
 |---|---|
-| Mine / safe cell | A cell that explodes when clicked / one that does not |
-| Number | How many of the 8 neighbours are mines |
-| Flag (red triangle) | A cell the solver has deduced to be a mine |
-| Solvable board | The logic solver opens every safe cell without guessing |
-| Fitness | Fraction of safe cells opened without guessing (1.0 = solvable) |
-| Method A | Evolve the board itself (list of mine positions) |
-| Method B | Evolve a neural network that produces boards |
+| `src/minesweeper/model/board.py` | `Board`: size, mines, start cell, neighbour counts. Immutable. `Board.random(...)` places mines uniformly, never on the start cell. |
+| `src/minesweeper/model/game.py` | `Game`: revealed/flagged cells, flood fill on zeros, `won`. |
+| `src/minesweeper/solver/rules.py` | The three deduction rules. |
+| `src/minesweeper/solver/logic_solver.py` | `solve(board) -> SolveResult`. |
+| `src/minesweeper/ea/uniform_sampling.py` | Baseline: random boards, keep the best. |
+| `src/minesweeper/ea/direct_ga.py` | Method A: GA over mine positions. |
+| `src/minesweeper/ea/neat_generator.py`, `neat_config.txt` | Method B: NEAT network that places mines. |
+| `src/minesweeper/experiments.py` | `run_seed`, `paired_test`: one paired run and the statistics. |
+| `examples/minesweeper/` | Runnable scripts (see below). |
+
+## The logic solver
+
+`solve()` reveals the start cell, then repeats: try the cheapest rule, and only if it finds nothing try the next one. It stops when the board is won or no rule finds a move. A cell that is not provably safe is never opened, so the solver **never guesses**.
+
+1. **`basic_rule`**: for each revealed number, count the mines still missing (number minus flagged neighbours). If 0, every hidden neighbour is safe. If it equals the number of hidden neighbours, they are all mines.
+2. **`subset_rule`**: if the hidden neighbours of number A are a subset of those of number B, the cells in B but not in A hold exactly `missing(B) - missing(A)` mines (all safe if 0, all mines if equal to the count).
+3. **`constraint_rule`**: a constraint satisfaction problem. Constraints that share hidden cells are grouped into components, and a backtracking search enumerates every mine placement consistent with the numbers. A cell that is a mine in all placements is a mine, and a cell that is a mine in none is safe. Components larger than `MAX_COMPONENT_SIZE` (30 cells) are skipped, and the total mine count is ignored, so the rule only deduces what is certain.
+
+`SolveResult.steps` records how many steps each rule made.
+
+## Evaluation budget
+
+Each method is given the same number of `solve()` calls and stops at exactly that number. Every method records a `curve`: the best fitness found so far after each call. Curves are what the learning-curve plots show.
+
+## Baseline: uniform sampling
+
+`uniform_sampling(rows, cols, n_mines, budget, rng)` generates `budget` random boards and keeps the best. `random_boards(...)` is an endless stream of random boards, used as the test set.
+
+## Method A: direct-encoding GA
+
+- **Individual:** a `frozenset` of exactly `n_mines` cells, never containing the start cell.
+- **Mutation:** moves `mutation_moves` mines to free, unmined cells.
+- **Crossover:** keeps the mines both parents share and fills up to `n_mines` from the rest of either parent's mines.
+- **Selection:** tournament selection (`tournament_size=3`) with elitism (`elite=2`). Elites keep their cached fitness, so they cost no evaluations.
+- **Defaults:** population 30, crossover rate 0.7.
+
+## Method B: NEAT generator
+
+Instead of evolving boards, NEAT evolves a **network that generates boards**, so one result can produce unlimited new boards.
+
+- **Incremental placement:** the network places one mine per call. For each free cell it scores a feature vector, and the best-scoring cell becomes the next mine. This repeats `n_mines` times.
+- **7 inputs per cell** (`cell_features`): normalised row and column, normalised distance to the start cell, whether a mine is already there, number of placed neighbouring mines / 8, placed mines / `n_mines`, and a per-board **noise** value that lets one network produce different boards.
+- **Fitness:** the mean solver fitness of `boards_per_genome` (default 2) generated boards, multiplied by `diversity` of those boards (1 minus the mean share of mines two boards have in common). Without the diversity factor a network ignores the noise and always builds the same easy board.
+- **Budget:** each genome costs `boards_per_genome` calls. When the budget runs out, an internal `_OutOfBudget` exception stops the NEAT loop.
+- **Test boards:** `generate_boards(genome, config, ...)` streams new boards from the best genome.
+- neat-python uses the global `random` module, so `neat_generator` seeds it from the given `rng` for reproducible runs.
+
+## Experiments and statistics
+
+`examples/minesweeper/run_experiments.py` runs all three methods with the same budget on paired seeds (each seed gives each method its own random stream) for 9x9/10 mines (budget 600) and 16x16/40 mines (budget 1500). Default: 30 seeds, 200 test boards per run.
+
+Metrics: best fitness within budget, evaluations to the first solvable board, solvable rate on new test boards (uniform and NEAT only, since the GA returns one board), and generation time.
+
+`paired_test(a, b)` reports wins/losses/ties, a two-sided **sign test** and a **Wilcoxon signed-rank test** (`scipy.stats`), for NEAT vs uniform, GA vs uniform and GA vs NEAT. Each run writes CSVs, `summary.txt` and plots to `results/<timestamp>/`.
+
+## Visual demo
+
+`examples/minesweeper/demo.py` evolves a board with the direct GA and replays the solver one step per frame (`solver_frames` repeats the rule order of `solve()`). Without `--save` it opens a window where a key or click advances a step.
+
+```
+uv run examples/minesweeper/demo.py --rows 16 --cols 16 --mines 40 --budget 1500 --seed 1 --save demo.gif
+```
+
+Options: `--rows --cols --mines --budget --seed --save --no-show`. A larger budget usually gives harder boards.
+
+## Tests and checks
+
+```
+uv run pytest
+uv run mypy
+uv run ruff check .
+```
+
+Tests are in `tests/minesweeper/`, one file per module.
