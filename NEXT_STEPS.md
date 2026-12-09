@@ -5,9 +5,10 @@
   - Board & game rules: `src/minesweeper/model/board.py`, `src/minesweeper/model/game.py`, `src/minesweeper/model/basic_types.py`
   - Logic solver (`basic_rule` + `subset_rule` + `constraint_rule`, a CSP enumeration over the frontier): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
   - Uniform sampling baseline: `src/minesweeper/ea/uniform_sampling.py`
+  - Method A, direct-encoding GA: `src/minesweeper/ea/direct_ga.py` (`direct_ga(...)` returns a `GAResult` with the best-so-far `curve` and per-generation best/mean; operators `mutate`, `crossover`, `tournament`)
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Illustrated docs: `docs/README.md` and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 17 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 22 passed; `uv run mypy` and `uv run ruff check .` pass)
   - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
@@ -32,7 +33,7 @@
 ### 2. [DONE] Implement Uniform Sampling Baseline (Budget-Matched)
 - Implemented in `src/minesweeper/ea/uniform_sampling.py`: `uniform_sampling(rows, cols, n_mines, budget, rng)` spends exactly `budget` `solve()` calls and returns a `SamplingResult` (`best_board`, `best_fitness`, per-evaluation best-so-far `curve`); `random_boards(...)` is the endless test-set generator. Tests in `tests/minesweeper/test_uniform_sampling.py`.
 
-### 3. Implement Method A — Direct Encoding GA
+### 3. [DONE] Implement Method A — Direct Encoding GA
 - Create `src/minesweeper/ea/direct_ga.py`:
   - **Individual:** fixed-count set/tuple of `n_mines` coordinates (`Cell = tuple[int, int]`), never containing `board.start`.
   - **Mutation:** move one (or more) mine(s) to a free non-start cell.
