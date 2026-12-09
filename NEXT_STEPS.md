@@ -3,10 +3,10 @@
 ## Current Status
 - **Completed:**
   - Board & game rules: `src/minesweeper/model/board.py`, `src/minesweeper/model/game.py`, `src/minesweeper/model/basic_types.py`
-  - Logic solver (`basic_rule` + `subset_rule`): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
+  - Logic solver (`basic_rule` + `subset_rule` + `constraint_rule`, a CSP enumeration over the frontier): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Illustrated docs: `docs/README.md` and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 11 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 13 passed; `uv run mypy` and `uv run ruff check .` pass)
   - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
@@ -18,7 +18,7 @@
 - Key existing APIs:
   - `Board(rows, cols, mines, start=None)` and `Board.random(rows, cols, n_mines, rng, start=None)` in `src/minesweeper/model/board.py`
   - `solve(board: Board) -> SolveResult` in `src/minesweeper/solver/logic_solver.py`
-  - `SolveResult(solved: bool, fitness: float, opened: int, steps: dict[str, int])` (`steps` keys: `"basic"`, `"subset"`)
+  - `SolveResult(solved: bool, fitness: float, opened: int, steps: dict[str, int])` (`steps` keys: `"basic"`, `"subset"`, `"constraint"`)
 
 ---
 
@@ -42,8 +42,9 @@
 
 ### 4. Implement Method B — NEAT Neural-Network Generator
 - Create `src/minesweeper/ea/neat_generator.py` and a NEAT config file (e.g. `src/minesweeper/ea/neat_config.txt`):
-  - **Inputs per cell:** normalized `(r / (rows - 1), c / (cols - 1))`, normalized distance to `board.start`, and a per-board noise/seed feature so one network can generate diverse boards.
-  - **Output:** mine score per cell (excluding `board.start`); place mines on the top-`n_mines` scoring cells to construct a `Board`.
+  - **Incremental generation:** the network places **one mine per call** (predicting all mines at once is too hard). Call it `n_mines` times, adding the argmax cell each time, then construct the `Board`.
+  - **Inputs per cell:** normalized `(r / (rows - 1), c / (cols - 1))`, normalized distance to `board.start`, whether a mine is already placed there, number of placed mines among its neighbours, `placed / n_mines`, and a per-board noise/seed feature so one network can generate diverse boards.
+  - **Output:** mine score per free cell (excluding `board.start` and already placed mines); the highest-scoring cell becomes the next mine.
   - **Fitness:** average `solve(board).fitness` over `k` generated boards per genome, respecting the exact same total `solve()` evaluation budget.
   - Expose a way to sample `N` newly generated test boards from the best evolved network.
 

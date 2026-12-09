@@ -8,14 +8,14 @@ New to Minesweeper? Start with the illustrated introduction in `docs/README.md`.
 
   * `docs` - illustrated explanation of the game and the solver (images regenerated with `uv run examples/minesweeper/generate_docs_images.py`),
   * `src/minesweeper/model` - the board and the game rules,
-  * `src/minesweeper/solver` - the logic solver (the fitness judge): the basic and the subset rules,
+  * `src/minesweeper/solver` - the logic solver (the fitness judge): the basic, subset and constraint (CSP) rules,
   * `tests` - unit tests,
   * `examples` - runnable experiments.
 
 ## Progress
 
   * [x] board and rules
-  * [x] first logic solver (basic and subset rules)
+  * [x] first logic solver (basic, subset and constraint rules)
   * [x] random-board baseline: `uv run examples/minesweeper/random_baseline.py`
   * [ ] Method A - direct encoding GA
   * [ ] Method B - neural-network generator

@@ -19,4 +19,6 @@ class SolveResult:
     solved: bool
     fitness: float
     opened: int
-    steps: dict[str, int] = field(default_factory=lambda: {"basic": 0, "subset": 0})
+    steps: dict[str, int] = field(
+        default_factory=lambda: {"basic": 0, "subset": 0, "constraint": 0}
+    )

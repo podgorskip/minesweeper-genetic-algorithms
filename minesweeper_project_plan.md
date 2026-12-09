@@ -63,8 +63,15 @@ The solver repeatedly applies simple logic:
 1. **Basic rule:** if a number equals the count of hidden neighbours, all of them
    are mines; if a number already has all its mines flagged, the rest are safe.
 2. **Subset rule:** compare two neighbouring numbers to deduce more cells.
-3. *(Optional)* **Full constraint check:** try all consistent mine placements
-   around the frontier to find cells that are safe/mined in *every* case.
+3. **Constraint check (constraint programming):** treat the numbers as a
+   constraint satisfaction problem, enumerate all mine placements around the
+   frontier that are consistent with them, and deduce cells that are safe/mined
+   in *every* placement. It runs only when rules 1-2 find nothing.
+
+A cell is opened only when it is **provably safe**. If the solver is not sure
+(the cell is a mine in some consistent placement), it does not open it - a
+board that would need such a guess is **not solvable**. The constraint check
+is complete for the frontier, so "stuck" really means "a guess is unavoidable".
 
 If the solver opens every safe cell without guessing -> board is **solvable**.
 
@@ -87,10 +94,15 @@ how many steps need the harder rules (subset / constraint check).
 ### 4.5 Method B - NEAT neural-network generator
 - Individual = a **NEAT** genome (`neat-python`) evolving both network topology
   and weights.
-- Input: cell position `(x, y)`, distance to centre/start cell, and a per-board
-  random noise/seed feature so the same network can generate *different* boards.
-- Output: a "mine score" for each cell (excluding the safe start cell). The 10
-  cells with the highest scores become mines.
+- The network places mines **incrementally, one mine per step** (predicting all
+  mines at once is too hard to learn). The same network is called `n_mines`
+  times; after each call the chosen mine is added to the board.
+- Input (per cell): position `(x, y)`, distance to centre/start cell, whether a
+  mine is already placed there, the number of mines already placed around it,
+  the number of mines placed so far, and a per-board random noise/seed feature
+  so the same network can generate *different* boards.
+- Output: a "mine score" for each free cell (not the start cell, not an
+  already placed mine). The cell with the highest score gets the next mine.
 - Fitness = average solvability of several boards made by that network
   (so it learns to produce *good boards in general*, not just one lucky board).
 
@@ -149,14 +161,16 @@ playing it step by step.
 
 - **Python** with `numpy`, `scipy` (statistical tests), `matplotlib` (plots).
 - Evolution: our own simple GA (Method A) and `neat-python` (Method B).
+- Constraint solving: our own backtracking enumeration over the frontier.
 - Optional: `pygame` for the demo.
 
 ---
 
 ## 6. Risks and how we handle them
 
-- **Solver too slow** -> use only the basic + subset rules first, start with a
-  small board (9x9).
+- **Solver too slow** -> cheap basic + subset rules run first, the constraint
+  check only when they are stuck and only on small frontier groups; start with
+  a small board (9x9).
 - **NEAT generator learns nothing** -> start with simple inputs and more
   generations; if NEAT still struggles, fall back to a fixed-topology classical
   MLP evolved with GA/ES, and report the comparison honestly (even a negative
@@ -167,7 +181,7 @@ playing it step by step.
 
 ## 7. What will be verified at the end (our checklist)
 
-- [ ] Solver correctly identifies solvable vs. unsolvable boards (tested on known boards)
+- [ ] Solver (basic, subset, constraint check) correctly identifies solvable vs. unsolvable boards (tested on known boards)
 - [ ] Fitness function is clearly defined and explained
 - [ ] Direct GA, NEAT, and uniform sampling baseline use the same budget and seeds
 - [ ] At least 30 runs per method

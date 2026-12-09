@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from minesweeper.model.basic_types import Cell
 from minesweeper.model.game import Game
 
@@ -57,3 +59,88 @@ def subset_rule(game: Game) -> Deduction:
                 elif missing == len(difference):
                     mines |= difference
     return safe, mines
+
+
+MAX_COMPONENT_SIZE = 30
+"""Largest group of linked frontier cells the constraint rule will enumerate."""
+
+
+def constraint_rule(game: Game) -> Deduction:
+    """
+    Treat the numbers as a constraint satisfaction problem: split the frontier into
+    groups of linked cells and enumerate every mine placement consistent with the
+    numbers. A cell that is a mine in all placements is a mine, and a cell that is
+    a mine in none is safe. A cell that differs between placements is undecided,
+    so it cannot be opened without guessing. The total mine count is ignored,
+    so the rule only deduces what is certain.
+    """
+    safe: set[Cell] = set()
+    mines: set[Cell] = set()
+    for component in _components(constraints(game)):
+        cells = sorted(set().union(*(hidden for hidden, _ in component)))
+        if len(cells) > MAX_COMPONENT_SIZE:
+            continue
+        always_mine = set(cells)
+        ever_mine: set[Cell] = set()
+        for solution in _solutions(cells, component):
+            always_mine &= solution
+            ever_mine |= solution
+        mines |= always_mine
+        safe |= set(cells) - ever_mine
+    return safe, mines
+
+
+def _components(all_constraints: list[Constraint]) -> list[list[Constraint]]:
+    """
+    Group constraints that share hidden cells; they must be solved together.
+    """
+    unique = list(set(all_constraints))
+    groups: list[tuple[set[Cell], list[Constraint]]] = []
+    for constraint in unique:
+        cells = set(constraint[0])
+        members = [constraint]
+        for group_cells, group_members in groups[:]:
+            if group_cells & cells:
+                cells |= group_cells
+                members += group_members
+                groups.remove((group_cells, group_members))
+        groups.append((cells, members))
+    return [members for _, members in groups]
+
+
+def _solutions(
+    cells: list[Cell], component: list[Constraint]
+) -> Iterator[frozenset[Cell]]:
+    """
+    Backtrack over the cells, pruning as soon as a constraint is over- or
+    under-filled, and yield each consistent set of mines.
+    """
+    by_cell: dict[Cell, list[int]] = {cell: [] for cell in cells}
+    for index, (hidden, _) in enumerate(component):
+        for cell in hidden:
+            by_cell[cell].append(index)
+    need = [missing for _, missing in component]
+    left = [len(hidden) for hidden, _ in component]
+    chosen: list[Cell] = []
+
+    def place(position: int) -> Iterator[frozenset[Cell]]:
+        if position == len(cells):
+            yield frozenset(chosen)
+            return
+        cell = cells[position]
+        for is_mine in (False, True):
+            touched = by_cell[cell]
+            for i in touched:
+                left[i] -= 1
+                need[i] -= is_mine
+            if all(0 <= need[i] <= left[i] for i in touched):
+                if is_mine:
+                    chosen.append(cell)
+                yield from place(position + 1)
+                if is_mine:
+                    chosen.pop()
+            for i in touched:
+                left[i] += 1
+                need[i] += is_mine
+
+    yield from place(0)
