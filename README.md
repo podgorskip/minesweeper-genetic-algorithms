@@ -17,8 +17,8 @@ New to Minesweeper? Start with the illustrated introduction in `docs/README.md`.
   * [x] board and rules
   * [x] first logic solver (basic, subset and constraint rules)
   * [x] random-board baseline: `uv run examples/minesweeper/random_baseline.py`
-  * [ ] Method A - direct encoding GA
-  * [ ] Method B - neural-network generator
+  * [x] Method A - direct encoding GA
+  * [x] Method B - neural-network generator
   * [ ] experiments and statistics
 
 ## Usage

@@ -33,6 +33,10 @@ python_version = "3.14"
 files = ["src", "tests", "examples"]
 mypy_path = "src"
 explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "neat.*"
+ignore_missing_imports = true
 disallow_incomplete_defs = true
 disallow_untyped_defs = true
 

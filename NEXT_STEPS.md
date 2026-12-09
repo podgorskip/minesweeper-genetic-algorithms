@@ -6,9 +6,10 @@
   - Logic solver (`basic_rule` + `subset_rule` + `constraint_rule`, a CSP enumeration over the frontier): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
   - Uniform sampling baseline: `src/minesweeper/ea/uniform_sampling.py`
   - Method A, direct-encoding GA: `src/minesweeper/ea/direct_ga.py` (`direct_ga(...)` returns a `GAResult` with the best-so-far `curve` and per-generation best/mean; operators `mutate`, `crossover`, `tournament`)
+  - Method B, incremental NEAT generator: `src/minesweeper/ea/neat_generator.py` + `neat_config.txt` (`neat_generator(...)` returns a `NeatResult`; `generate_boards(genome, config, ...)` streams test boards; genome fitness = mean solver fitness × `diversity` of its boards, which stops it collapsing to one fixed easy board). Checks: `verification/check_neat.py`
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Illustrated docs: `docs/README.md` and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 22 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 29 passed; `uv run mypy` and `uv run ruff check .` pass)
   - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
@@ -41,7 +42,7 @@
   - **Selection:** tournament selection + elitism.
   - **Budget tracking:** count every `solve(board)` call and stop at the exact shared evaluation budget; record per-generation best/mean fitness.
 
-### 4. Implement Method B — NEAT Neural-Network Generator
+### 4. [DONE] Implement Method B — NEAT Neural-Network Generator 
 - Create `src/minesweeper/ea/neat_generator.py` and a NEAT config file (e.g. `src/minesweeper/ea/neat_config.txt`):
   - **Incremental generation:** the network places **one mine per call** (predicting all mines at once is too hard). Call it `n_mines` times, adding the argmax cell each time, then construct the `Board`.
   - **Inputs per cell:** normalized `(r / (rows - 1), c / (cols - 1))`, normalized distance to `board.start`, whether a mine is already placed there, number of placed mines among its neighbours, `placed / n_mines`, and a per-board noise/seed feature so one network can generate diverse boards.
