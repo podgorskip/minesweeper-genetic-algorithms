@@ -18,7 +18,8 @@ A board is **solvable** if the logic solver can open every safe cell without gue
 | `src/minesweeper/model/game.py` | `Game`: revealed/flagged cells, flood fill on zeros, `won`. |
 | `src/minesweeper/solver/rules.py` | The three deduction rules. |
 | `src/minesweeper/solver/logic_solver.py` | `solve(board) -> SolveResult`. |
-| `src/minesweeper/ea/uniform_sampling.py` | Baseline: random boards, keep the best. |
+| `src/minesweeper/ea/evaluation.py` | Objectives (`solver_fitness`, `difficulty_score`, `target_difficulty`) and `play` / `stuck_frontier`, a solver replay that also returns where the solver got stuck. |
+| `src/minesweeper/ea/uniform_sampling.py` | Baseline: random boards, keep the best. `safe_zone_boards` is the control baseline. |
 | `src/minesweeper/ea/direct_ga.py` | Method A: GA over mine positions. |
 | `src/minesweeper/ea/neat_generator.py`, `neat_config.txt` | Method B: NEAT network that places mines. |
 | `src/minesweeper/experiments.py` | `run_seed`, `paired_test`: one paired run and the statistics. |
@@ -42,13 +43,25 @@ Each method is given the same number of `solve()` calls and stops at exactly tha
 
 `uniform_sampling(rows, cols, n_mines, budget, rng)` generates `budget` random boards and keeps the best. `random_boards(...)` is an endless stream of random boards, used as the test set.
 
+`safe_zone_boards(rows, cols, n_mines, rng, radius=1)` is a **control baseline**: random boards with no mine within `radius` cells of the start, like the classic opening. It shows how much of a generator's solvable rate is explained by simply keeping mines away from the start.
+
+## Objectives
+
+Every method takes a `score` function that turns one `SolveResult` into the number to maximise. The default, `solver_fitness`, is the fraction of safe cells opened (1.0 = solvable). For the difficulty bonus:
+
+- `difficulty_score`: unsolvable boards keep their fitness (below 1); a solvable board scores `1 + hardness`, where `hardness = h / (h + 2)` and `h = subset steps + 2 * constraint steps` (the basic rule is free). Harder solvable boards rank higher.
+- `target_difficulty(t)`: a solvable board scores `2 - |hardness - t|`, so boards closest to the chosen hardness rank highest.
+
+The curves and `best_fitness` of a run are then in the units of the chosen score.
+
 ## Method A: direct-encoding GA
 
 - **Individual:** a `frozenset` of exactly `n_mines` cells, never containing the start cell.
 - **Mutation:** moves `mutation_moves` mines to free, unmined cells.
 - **Crossover:** keeps the mines both parents share and fills up to `n_mines` from the rest of either parent's mines.
 - **Selection:** tournament selection (`tournament_size=3`) with elitism (`elite=2`). Elites keep their cached fitness, so they cost no evaluations.
-- **Defaults:** population 30, crossover rate 0.7.
+- **Guided mutation (optional):** with `guided_rate > 0`, that share of mutations moves a mine that lies on the solver's *stuck frontier* (the hidden cells it could not decide when it stopped), recorded when the parent was evaluated. The default `0.0` is plain random mutation.
+- **Defaults:** population 30, crossover rate 0.7, `guided_rate` 0.0.
 
 ## Method B: NEAT generator
 
@@ -87,4 +100,4 @@ uv run mypy
 uv run ruff check .
 ```
 
-Tests are in `tests/minesweeper/`, one file per module.
+Tests are in `tests/minesweeper/`, one file per module; `test_ea_extensions.py` covers the objectives, guided mutation and the control baseline.
