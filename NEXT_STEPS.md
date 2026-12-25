@@ -6,12 +6,13 @@
   - Logic solver (`basic_rule` + `subset_rule` + `constraint_rule`, a CSP enumeration over the frontier): `src/minesweeper/solver/logic_solver.py`, `src/minesweeper/solver/rules.py`, `src/minesweeper/solver/solve_result.py`
   - Uniform sampling baseline: `src/minesweeper/ea/uniform_sampling.py`
   - Method A, direct-encoding GA: `src/minesweeper/ea/direct_ga.py` (`direct_ga(...)` returns a `GAResult` with the best-so-far `curve` and per-generation best/mean; operators `mutate`, `crossover`, `tournament`)
-  - Method B, incremental NEAT generator: `src/minesweeper/ea/neat_generator.py` + `neat_config.txt` (`neat_generator(...)` returns a `NeatResult`; `generate_boards(genome, config, ...)` streams test boards; genome fitness = mean solver fitness × `diversity` of its boards, which stops it collapsing to one fixed easy board). Checks: `verification/check_neat.py`
+  - Method B, incremental NEAT generator: `src/minesweeper/ea/neat_generator.py` + `neat_config.txt` (`neat_generator(...)` returns a `NeatResult`; `generate_boards(genome, config, ...)` streams test boards; genome fitness = mean solver fitness × `diversity` of its boards, which stops it collapsing to one fixed easy board). Tests: `tests/minesweeper/test_neat_generator.py`
   - Experiment runner: `examples/minesweeper/run_experiments.py` (+ helpers `src/minesweeper/experiments.py`: `run_seed`, `paired_test`). Writes CSVs, `summary.txt` and plots to a new `results/<YYYY-MM-DD_HH-MM-SS>/` folder per run. Defaults: 9x9/10 mines budget 600 and 16x16/40 mines budget 1500, 30 paired seeds, 200 test boards. `--quick` for a smoke test.
   - Random-board baseline script: `examples/minesweeper/random_baseline.py`
   - Docs: `docs/README.md` (implementation notes), `docs/MINESWEEPER_INTRO.md` (illustrated intro) and `examples/minesweeper/generate_docs_images.py`
-  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 34 passed; `uv run mypy` and `uv run ruff check .` pass)
-  - Project plan in `minesweeper_project_plan.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
+  - Unit tests: `tests/minesweeper/` (`uv run pytest`: 45 passed; `uv run mypy` and `uv run ruff check .` pass)
+  - Evaluation objectives and solver replay: `src/minesweeper/ea/evaluation.py` (`solver_fitness` default, `difficulty_score`, `target_difficulty(target)`, `play`, `stuck_frontier`). Every method takes `score=`; the default reproduces the original results exactly. `direct_ga(..., guided_rate=...)` moves mines on the solver's stuck frontier (default `0.0` = plain random mutation). `safe_zone_boards(...)` in `uniform_sampling.py` is the control baseline (random boards with no mine near the start).
+  - Project plan in `minesweeper_introduction.md` - lock in **NEAT (`neat-python`)** for Method B and a **budget-matched Uniform Sampling** baseline. 
 
 ## Constraints & Tooling
 - Python `>=3.14` managed via `uv` (`uv run <cmd>`).
@@ -70,7 +71,7 @@
 ### 6. [DONE] Implement Visual Demo
 - Implemented in `examples/minesweeper/demo.py`: evolves a board with the direct GA, then steps the logic solver through it one deduction step per frame (click/key to advance; `--save demo.gif` writes an animation, `--no-show` is a headless smoke test).
 
-### 7. Tests, Checks & Documentation
+### 7. [DONE] Tests, Checks & Documentation
 - Add unit tests in `tests/minesweeper/` covering:
   - Direct GA operators (valid mine count, `board.start` never mined, budget respected).
   - NEAT generator board construction (valid mine count, `board.start` never mined).
@@ -79,4 +80,10 @@
   - `uv run pytest`
   - `uv run mypy`
   - `uv run ruff check .`
-- Update checkboxes in `README.md` and Section 7 of `minesweeper_project_plan.md`.
+- Checkboxes updated in `README.md` (Status) and Section 7 of `minesweeper_introduction.md`.
+
+### 8. Open items
+- **Report the control baseline next to NEAT.** On the committed runs a random board with no mine within one cell of the start is already solvable on about 78-82% of 9x9 and about 62% of 16x16 boards, as much as NEAT (70% / 61%). Add it to `run_experiments.py` (use `safe_zone_boards`).
+- **Best fitness within budget saturates** at 1.0 for every method (a solvable board is found in about 3-7 evaluations), so those paired tests are all ties. Use the difficulty objectives for comparisons that can show a difference.
+- **Bonus (4.8) experiment:** compare uniform sampling, GA and NEAT with `score=difficulty_score` or `score=target_difficulty(t)` on paired seeds and check that harder targets really need more subset/constraint steps. A hard target (for example `0.8`) separates GA from uniform sampling; an easy one is hit by every method.
+- **Optional extensions (plan #BON1-#BON3):** novelty search, NSGA-II, coevolution.

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import neat
 
+from minesweeper.ea.evaluation import Score, solver_fitness
 from minesweeper.model.basic_types import Cell
 from minesweeper.model.board import Board, product_cells
 from minesweeper.solver.logic_solver import solve
@@ -166,13 +167,16 @@ def neat_generator(
     start: Cell | None = None,
     pop_size: int | None = None,
     boards_per_genome: int = 2,
+    score: Score = solver_fitness,
 ) -> NeatResult:
     """
     Evolve mine-placing networks with NEAT. A genome's fitness is the mean solver
     fitness of ``boards_per_genome`` boards it generates, so every genome costs
     that many ``solve()`` calls. The mean is multiplied by the diversity of those
     boards, otherwise a network that ignores the noise input and always builds
-    the same easy board wins. The run stops after exactly ``budget`` calls.
+    the same easy board wins. ``score`` turns a solver run into the number to
+    maximise (solver fitness by default). The run stops after exactly ``budget``
+    calls.
 
     neat-python draws from the global ``random`` module, which is seeded from
     ``rng`` here to keep runs reproducible.
@@ -207,7 +211,7 @@ def neat_generator(
                     out_of_budget = True
                     break
                 board = build_board(net, rows, cols, n_mines, rng, start)
-                fitness = solve(board).fitness
+                fitness = score(solve(board))
                 total += fitness
                 made.append(board)
                 if fitness > best_fitness:
@@ -231,7 +235,7 @@ def neat_generator(
     except _OutOfBudget:
         pass
 
-    if best_genome is None: 
+    if best_genome is None:
         best_genome = population.best_genome or next(
             iter(population.population.values())
         )

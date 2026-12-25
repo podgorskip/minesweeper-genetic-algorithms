@@ -176,3 +176,18 @@ playing it step by step.
   MLP evolved with GA/ES, and report the comparison honestly (even a negative
   result vs uniform sampling is a valid finding).
 - **Too few runs** -> keep boards small so 30 runs are cheap.
+
+---
+
+## 7. Status
+
+- [x] 4.1 Board and rules
+- [x] 4.2 Logic solver (basic, subset and constraint rules)
+- [x] 4.3 Fitness function (solver fitness; difficulty objectives for the bonus)
+- [x] 4.4 Method A: direct-encoding GA (with optional frontier-guided mutation)
+- [x] 4.5 Method B: NEAT generator (fallback MLP was not needed)
+- [x] 4.6 Fair comparison: budget-matched uniform sampling, same `solve()` budget (a safe-zone control baseline is available)
+- [x] 4.7 Statistical analysis: paired sign and Wilcoxon tests, 30 seeds
+- [x] 4.8 Bonus: target difficulty (`difficulty_score`, `target_difficulty`); the full experiment on it is still open
+- [ ] #BON1 Novelty search, #BON2 NSGA-II, #BON3 Coevolution (optional)
+- [x] 4.9 Demo

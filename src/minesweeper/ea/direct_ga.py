@@ -1,9 +1,9 @@
 import random
 from dataclasses import dataclass, field
 
+from minesweeper.ea.evaluation import Score, play, solver_fitness, stuck_frontier
 from minesweeper.model.basic_types import Cell
 from minesweeper.model.board import Board, product_cells
-from minesweeper.solver.logic_solver import solve
 
 Individual = frozenset[Cell]
 
@@ -56,6 +56,27 @@ def mutate(
     return frozenset(mines)
 
 
+def guided_mutate(
+    individual: Individual,
+    frontier: frozenset[Cell],
+    free: list[Cell],
+    rng: random.Random,
+    n_moves: int = 1,
+) -> Individual:
+    """
+    Like ``mutate``, but pick the mines to move among those on the solver's stuck
+    frontier (the undecided region), since the fault lies there. If no mine is on
+    the frontier, any mine may move. A moved mine never goes back to its old cell.
+    """
+    mines = set(individual)
+    for _ in range(n_moves):
+        suspects = sorted(mines & frontier) or sorted(mines)
+        moved = rng.choice(suspects)
+        mines.remove(moved)
+        mines.add(rng.choice([c for c in free if c not in mines and c != moved]))
+    return frozenset(mines)
+
+
 def crossover(a: Individual, b: Individual, rng: random.Random) -> Individual:
     """
     Keep the mines both parents share and fill up to ``len(a)`` mines
@@ -84,11 +105,19 @@ def direct_ga(
     elite: int = 2,
     crossover_rate: float = 0.7,
     mutation_moves: int = 1,
+    guided_rate: float = 0.0,
+    score: Score = solver_fitness,
 ) -> GAResult:
     """
     Evolve mine positions directly. Every new individual costs one ``solve()``
     call, and the run stops after exactly ``budget`` calls. Elites keep their
     cached fitness, so they cost nothing.
+
+    ``score`` turns a solver run into the number to maximise (solver fitness by
+    default). With ``guided_rate > 0``, that share of mutations moves a mine on
+    the stuck frontier recorded when the parent was evaluated, so the search
+    repairs the region the solver failed on. The default ``0`` is plain random
+    mutation and draws no extra random numbers.
     """
     if budget < 1:
         raise ValueError("budget must be at least 1")
@@ -98,9 +127,14 @@ def direct_ga(
     best: tuple[Individual, float] = (frozenset(), -1.0)
     result = GAResult(Board(rows, cols, [], start), -1.0, curve)
 
+    frontiers: dict[Individual, frozenset[Cell]] = {}
+
     def evaluate(individual: Individual) -> float:
         nonlocal best
-        fitness = solve(Board(rows, cols, individual, start)).fitness
+        run, game = play(Board(rows, cols, individual, start))
+        fitness = score(run)
+        if guided_rate > 0:
+            frontiers[individual] = stuck_frontier(game)
         if fitness > best[1]:
             best = (individual, fitness)
         curve.append(best[1])
@@ -121,12 +155,16 @@ def direct_ga(
         population.sort(key=lambda pair: pair[1], reverse=True)
         offspring = population[:elite]
         while len(offspring) < pop_size and len(curve) < budget:
-            child = tournament(population, tournament_size, rng)
+            parent = child = tournament(population, tournament_size, rng)
             if rng.random() < crossover_rate:
                 child = crossover(
                     child, tournament(population, tournament_size, rng), rng
                 )
-            child = mutate(child, free, rng, mutation_moves)
+            frontier = frontiers.get(parent, frozenset())
+            if guided_rate > 0 and frontier and rng.random() < guided_rate:
+                child = guided_mutate(child, frontier, free, rng, mutation_moves)
+            else:
+                child = mutate(child, free, rng, mutation_moves)
             offspring.append((child, evaluate(child)))
         population = offspring
         record(population)
