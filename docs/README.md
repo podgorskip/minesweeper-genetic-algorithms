@@ -78,6 +78,9 @@ Instead of evolving boards, NEAT evolves a **network that generates boards**, so
 
 `examples/minesweeper/run_experiments.py` runs all three methods with the same budget on paired seeds (each seed gives each method its own random stream) for 9x9/10 mines (budget 600) and 16x16/40 mines (budget 1500). Default: 30 seeds, 200 test boards per run.
 
+`examples/minesweeper/run_difficulty.py` is the bonus experiment: it compares uniform sampling, the direct GA, the guided GA and NEAT under `difficulty_score` on paired seeds, and compares test boards from uniform sampling, the safe-zone control and the NEAT generator (solvable share and solvable-and-hard share). Budgets: 9x9 600, 16x16 400. Options: `--seeds 30 --workers 2 --test-boards 100 --sizes 9|16|both --quick --out results`. Output: `summary.txt`, per-setting CSV and PNG in `<out>/<timestamp>_difficulty/`. Main finding (30 seeds): the direct GA beats uniform sampling on 30/30 (9x9) and 29/30 (16x16) seeds; guided mutation and NEAT add nothing measurable; the safe-zone control matches NEAT on solvable-and-hard share.
+
+
 Metrics: best fitness within budget, evaluations to the first solvable board, solvable rate on new test boards (uniform and NEAT only, since the GA returns one board), and generation time.
 
 `paired_test(a, b)` reports wins/losses/ties, a two-sided **sign test** and a **Wilcoxon signed-rank test** (`scipy.stats`), for NEAT vs uniform, GA vs uniform and GA vs NEAT. Each run writes CSVs, `summary.txt` and plots to `results/<timestamp>/`.
